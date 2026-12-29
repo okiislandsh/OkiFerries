@@ -132,7 +132,7 @@ public class TableDozenFragment extends AbsBaseFragment {
         if(dttAll==null) return ret;
 
         for(TimeTableData.Parts parts: dttAll){
-            final @Nullable SHIP ship = SHIP.of(parts.ship);
+            final @Nullable SHIP ship = parts.enumShip;
             if(ship==null){
                 Log.w("TimeTable#find() ship="+parts.ship+", 船名識別失敗");
                 continue;
@@ -185,7 +185,8 @@ public class TableDozenFragment extends AbsBaseFragment {
                             break;
                         }else if(pt2.port.equals(depPort) && pt2.departure!=null){ //出発港が一致！！！
                             ret.add(new MixTimeTableData.Parts(
-                                    parts.ship,
+                                    parts.ship, parts.ship2,
+                                    parts.enumShip,
                                     depPort,
                                     pt2.departure,
                                     keiyu,
@@ -281,14 +282,16 @@ public class TableDozenFragment extends AbsBaseFragment {
                     return true;
                 }else if (itemId == R.string.option_menu_font_plus) { //フォントサイズ +
                     if(P.setTimeTableFontSizePlus(requireContext())){
-                        requireNonNull(liveDataTask.getValue(), v->onChangeTimeTable(v)); //リポスト
+                        final @Nullable TimeTableFindResult result = liveDataTask.getValue();
+                        if(result!=null) onChangeTimeTable(result); //リポスト
                     }else{
                         showToastS(isJa("これ以上大きくできない", "Can't be bigger."));
                     }
                     return true;
                 }else if (itemId == R.string.option_menu_font_minus) { //フォントサイズ -
                     if(P.setTimeTableFontSizeMinus(requireContext())){
-                        requireNonNull(liveDataTask.getValue(), v->onChangeTimeTable(v)); //リポスト
+                        final @Nullable TimeTableFindResult result = liveDataTask.getValue();
+                        if(result!=null) onChangeTimeTable(result); //リポスト
                     }else{
                         showToastS(isJa("これ以上小さくできない", "Can't be smaller."));
                     }
@@ -352,10 +355,10 @@ public class TableDozenFragment extends AbsBaseFragment {
         }
 
         //ボタンの色
-        final int colorActiveBack = getResources().getColor(R.color.timeTableButtonActiveBack);
-        final int colorActiveText = getResources().getColor(R.color.timeTableButtonActiveText);
-        final int colorNormalBack = getResources().getColor(R.color.timeTableButtonBack);
-        final int colorNormalText = getResources().getColor(R.color.timeTableButtonText);
+        final int colorActiveBack = getColor(R.color.timeTableButtonActiveBack);
+        final int colorActiveText = getColor(R.color.timeTableButtonActiveText);
+        final int colorNormalBack = getColor(R.color.timeTableButtonBack);
+        final int colorNormalText = getColor(R.color.timeTableButtonText);
 
         bind.btnChibuDep.setBackgroundColor(depPortDozen== PORT_DOZEN.CHIBU ? colorActiveBack : colorNormalBack);
         bind.btnChibuDep.setTextColor(depPortDozen== PORT_DOZEN.CHIBU ? colorActiveText : colorNormalText);

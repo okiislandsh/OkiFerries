@@ -9,6 +9,7 @@ import java.util.Objects;
 import jp.okiislandsh.library.core.HMInt;
 import jp.okiislandsh.library.core.SortCollection;
 import jp.okiislandsh.library.core.YMDInt;
+import jp.okiislandsh.oki.schedule.util.SHIP;
 
 /** 内航船ミックス時刻表データ(出発時刻ソート機能付き) */
 public class MixTimeTableData extends SortCollection<MixTimeTableData.Parts, Object> {
@@ -24,6 +25,10 @@ public class MixTimeTableData extends SortCollection<MixTimeTableData.Parts, Obj
     public static class Parts {
         /** 船名 */
         final @NonNull String ship;
+        /** 後継船名 */
+        final @Nullable String ship2;
+        /** ship2あるいはshipから推理したenumShip */
+        final @Nullable SHIP enumShip;
         /** 出発港 */
         final @NonNull String depPort;
         /** 出発時刻 */
@@ -35,8 +40,10 @@ public class MixTimeTableData extends SortCollection<MixTimeTableData.Parts, Obj
         /** 到着時刻 */
         final @NonNull HMInt arrTime;
 
-        Parts(@NonNull String ship, @NonNull String depPort, @NonNull HMInt depTime, @NonNull ArrayList<String> keiyu, @NonNull String arrPort, @NonNull HMInt arrTime) {
+        Parts(@NonNull String ship, @Nullable String ship2, @Nullable SHIP enumShip, @NonNull String depPort, @NonNull HMInt depTime, @NonNull ArrayList<String> keiyu, @NonNull String arrPort, @NonNull HMInt arrTime) {
             this.ship = ship;
+            this.ship2 = ship2;
+            this.enumShip = enumShip;
             this.depPort = depPort;
             this.depTime = depTime;
             this.keiyu = keiyu;

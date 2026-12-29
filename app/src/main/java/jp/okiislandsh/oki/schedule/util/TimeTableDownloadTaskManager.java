@@ -96,7 +96,7 @@ public class TimeTableDownloadTaskManager {
                     naikouPortTime.set(i, portTime); //島前便なのでそのまま使う
                 }
             }
-            ret.add(new TimeTableData.Parts(parts.ship, parts.spans, parts.days, parts.rinji, parts.info, naikouPortTime));
+            ret.add(new TimeTableData.Parts(parts.ship, parts.ship2, parts.category, parts.spans, parts.days, parts.rinji, parts.info, naikouPortTime));
         }
         Log.d(LOG_TAG, "NaikouMix変換完了 NaikouMix.size="+ret.size()+"\t"+sw.now()+"ms"); //sizeは同じになる
         return ret;

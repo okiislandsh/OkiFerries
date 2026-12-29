@@ -88,6 +88,11 @@ public class MainActivity extends MyAppCompatActivity {
 
     }
 
+    public void pleaseSetToolbarTitle(@NonNull CharSequence title){
+        final @NonNull Toolbar toolbar = findViewById(R.id.toolbar);
+        toolbar.setTitle(title);
+    }
+
     //TODO:これは必須？
     @Override
     public boolean onSupportNavigateUp() {

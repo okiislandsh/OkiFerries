@@ -26,7 +26,7 @@
 -   柔軟な時刻表フィルタ
     船種・路線・日付・車両航送などで絞り込み可能。
 
--   今すぐ乗れる便の検索
+-   今すぐ乗れる便の確認
     現在時刻をもとに、本日これから利用可能な便を素早く提示。
 
 -   島前の乗り換えサポート
@@ -46,7 +46,7 @@
 
 ## インストール
 
-1. [`Oki Ferries 2026 Unlimited. Timetable Change Oct 2026. github.apk`](Oki%20Ferries%202026%20Unlimited.%20Timetable%20Change%20Oct%202026.%20github.apk)をダウンロードします。
+1. [`Oki Ferries 2027 Shigesa Unlimited. github.apk`](Oki%20Ferries%202027%20Shigesa%20Unlimited.%20github.apk)をダウンロードします。
 2.  ダウンロードしたAPKファイルをAndroidデバイスにコピーします。
 3.  Androidデバイス上でAPKファイルを開き、インストールを実行します。
     -   デバイスの設定で不明なアプリのインストールを許可する必要がある場合があります。

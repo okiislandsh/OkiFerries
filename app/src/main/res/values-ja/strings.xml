@@ -8,8 +8,7 @@
     <string name="button_naikosen">内航船</string>
     <string name="button_okikisen">隠岐汽船</string>
     <string name="button_kankokyokai">隠岐観光協会</string>
-    <string name="button_honshu">本州 隠岐</string>
-    <string name="button_bon">お盆</string>
+    <string name="button_kisen_f">汽船フェリー</string>
     <string name="button_rainbow">レインボー</string>
     <string name="button_dozen">どうぜん</string>
     <string name="button_isokaze">いそかぜ</string>
@@ -19,7 +18,6 @@
     <string name="button_port_nishinoshima">西ノ島</string>
     <string name="button_port_sakai">境港</string>
     <string name="button_port_shichirui">七類</string>
-    <string name="button_winter">厳冬</string>
     <string name="button_date_today">今日の時刻表</string>
     <string name="error_no_data">発着データがありません。</string>
     <string name="menu_other">その他</string>
@@ -78,6 +76,7 @@
     <string name="menseki">このアプリを利用する場合、以下の免責事項へ同意したものとします。\n同意できない場合、直ちにアンインストールしてください。\n\n●このアプリの利用により、何らかのトラブル、損失、損害等が発生しても、開発者は一切の責任を負いません。\n\n●情報の正確性について、開発者は一切の保証を致しません。当アプリによらない方法で公式情報をご確認ください。</string>
 
     <string name="option_menu_change_date">日付変更</string>
+    <string name="option_menu_change_filter_date_for_debug">汽船F日付</string>
     <string name="option_menu_url">URL編集</string>
     <string name="option_menu_share_to_browser">ブラウザで開く</string>
     <string name="option_menu_ex_filter">Exフィルタ</string>

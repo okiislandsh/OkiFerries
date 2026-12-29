@@ -18,7 +18,7 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnHonshuOki"
+            android:id="@+id/btnKisenF"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="1dp"
@@ -29,14 +29,14 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:padding="2dp"
-            android:text="@string/button_honshu"
+            android:text="@string/button_kisen_f"
             android:textAllCaps="false"
             android:textSize="12sp"
             app:autoSizeMaxTextSize="14sp"
             app:autoSizeMinTextSize="9sp" />
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnBon"
+            android:id="@+id/btnRainbow"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="1dp"
@@ -47,25 +47,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:padding="2dp"
-            android:text="@string/button_bon"
-            android:textAllCaps="false"
-            android:textSize="12sp"
-            app:autoSizeMaxTextSize="14sp"
-            app:autoSizeMinTextSize="9sp" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnWinter"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="1dp"
-            android:layout_marginEnd="1dp"
-            android:layout_weight="1"
-            android:autoSizeTextType="uniform"
-            android:background="#FFF"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:padding="2dp"
-            android:text="@string/button_winter"
+            android:text="@string/button_rainbow"
             android:textAllCaps="false"
             android:textSize="12sp"
             app:autoSizeMaxTextSize="14sp"
@@ -114,24 +96,6 @@
             android:scaleType="fitCenter"
             android:src="@drawable/icon_ex_filter"
             app:tint="@color/colorPrimary" />
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnRainbow"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="1dp"
-            android:layout_marginEnd="1dp"
-            android:layout_weight="1"
-            android:autoSizeTextType="uniform"
-            android:background="#FFF"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:padding="2dp"
-            android:text="@string/button_rainbow"
-            android:textAllCaps="false"
-            android:textSize="12sp"
-            app:autoSizeMaxTextSize="14sp"
-            app:autoSizeMinTextSize="9sp" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnDozen"

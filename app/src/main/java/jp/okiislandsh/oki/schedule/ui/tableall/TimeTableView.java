@@ -4,6 +4,7 @@ import static jp.okiislandsh.library.android.MyUtil.BR;
 import static jp.okiislandsh.library.android.MyUtil.requireNonNull;
 import static jp.okiislandsh.library.core.Function.with;
 import static jp.okiislandsh.library.core.MyUtil.isJa;
+import static jp.okiislandsh.library.core.MyUtil.nvl;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -80,7 +81,8 @@ public class TimeTableView extends LinearLayout implements ViewBuilderFunction.O
         final @NonNull MY_COLORS colors = P.getMyColors(context); //色
         final @NonNull PortsBool portsBool = P.getPortsBool(context); //強調表示
 
-        Log.d("start "+ttParts.ship+ttParts.info);
+        //後継船ship2対応
+        Log.d("start "+ttParts.ship+"("+ttParts.ship2+")"+ttParts.info);
 
         //文字サイズ
         final int textSize = P.getTimeTableFontSizePx(context);
@@ -90,8 +92,8 @@ public class TimeTableView extends LinearLayout implements ViewBuilderFunction.O
         bind.headerContainer.setBackgroundColor(colors.color_back);
         bind.headerContainer.setOnClickListener(v -> onHeaderClickListenerHelper.onHeaderClick(ttParts));
         //ヘッダータイトル
-        final @Nullable SHIP shipEnum = SHIP.of(ttParts.ship);
-        final @NonNull String shipTrans = shipEnum==null ? ttParts.ship : (isJa? shipEnum.ship : shipEnum.shipEn); //辞書から引ければ翻訳
+        final @Nullable SHIP shipEnum = ttParts.enumShip;
+        final @NonNull String shipTrans = shipEnum==null ? ttParts.fallbackShip() : (isJa? shipEnum.ship : shipEnum.shipEn); //辞書から引ければ翻訳
         final @NonNull String shipText = ttParts.rinji.isEmpty() ? shipTrans : (ttParts.rinji + " " + shipTrans); //臨時便であることを時刻表表示に含める
         bind.headerShip.setText(shipText);
         bind.headerShip.setTextColor(colors.color_text);

@@ -8,7 +8,7 @@ import android.os.Parcelable;
 import androidx.annotation.NonNull;
 
 import jp.okiislandsh.oki.schedule.BuildConfig;
-import jp.okiislandsh.oki.schedule.util.SHIP;
+import jp.okiislandsh.oki.schedule.util.CATEGORY;
 
 /** Exフィルタ用の船名＆infoの抽出項目 */
 public enum SHIP_AND_INFO implements Parcelable {
@@ -52,15 +52,15 @@ public enum SHIP_AND_INFO implements Parcelable {
         this.infoKey = infoKey;
     }
 
-    public @NonNull String[] getShips() {
+    public @NonNull CATEGORY[] getCategories() {
         switch (this) {
             default:
                 if (BuildConfig.DEBUG) throw new RuntimeException("存在しないenum値");
-                return new String[0];
+                return new CATEGORY[0];
             case KISEN_FERRIES_TSUJO:
             case KISEN_FERRIES_BON:
             case KISEN_FERRIES_WINTER:
-                return new String[]{SHIP.SHIRASHIMA.ship, SHIP.OKI.ship, SHIP.KUNIGA.ship};
+                return new CATEGORY[]{CATEGORY.KISEN_FERRY};
             case RAINBOW_NENDO_MATSU:
             case RAINBOW_NENDO_HAJIME:
             case RAINBOW_SPRING_EARLY_SUMMER:
@@ -68,15 +68,15 @@ public enum SHIP_AND_INFO implements Parcelable {
             case RAINBOW_GW_SUMMER_VACATION:
             case RAINBOW_AUTUMN:
             case RAINBOW_WINTER:
-                return new String[]{SHIP.RAINBOW.ship};
+                return new CATEGORY[]{CATEGORY.KISEN_FAST};
             case DOZEN_NENMATSU_NENSHI:
             case DOZEN_GANJITSU:
             case DOZEN_TSUJO:
-                return new String[]{SHIP.DOZEN.ship};
+                return new CATEGORY[]{CATEGORY.NAIKOU_DOZEN};
             case ISOKAZE_NENMATSU_NENSHI:
             case ISOKAZE_TSUJO:
             case ISOKAZE_ICHIBU_HENKO:
-                return new String[]{SHIP.ISOKAZE.ship};
+                return new CATEGORY[]{CATEGORY.NAIKOU_ISOKAZE};
         }
     }
 

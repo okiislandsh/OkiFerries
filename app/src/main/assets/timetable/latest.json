@@ -1,7 +1,7 @@
 {
-  "number": "20261009",
-  "descriptionJa": "2026年時刻表",
-  "descriptionEn": "Timetable of 2026",
+  "number": "20261229",
+  "descriptionJa": "2027年時刻表",
+  "descriptionEn": "Timetable of 2027",
   "fileList": [
     "2019All.json",
     "2020All.json",
@@ -11,6 +11,7 @@
     "2024All.json",
     "2025All.json",
     "2026All.json",
-    "2027All.json"
+    "2027All.json",
+    "2028All.json"
   ]
 }

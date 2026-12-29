@@ -34,10 +34,10 @@ public class GuideFragment extends AbsBaseFragment {
         vm.mButton.observe(getViewLifecycleOwner(), button -> {
 
             //ボタンの色
-            final int colorActiveBack = getResources().getColor(R.color.timeTableButtonActiveBack);
-            final int colorActiveText = getResources().getColor(R.color.timeTableButtonActiveText);
-            final int colorNormalBack = getResources().getColor(R.color.timeTableButtonBack);
-            final int colorNormalText = getResources().getColor(R.color.timeTableButtonText);
+            final int colorActiveBack = getColor(R.color.timeTableButtonActiveBack);
+            final int colorActiveText = getColor(R.color.timeTableButtonActiveText);
+            final int colorNormalBack = getColor(R.color.timeTableButtonBack);
+            final int colorNormalText = getColor(R.color.timeTableButtonText);
 
             //アクティブボタン色
             final boolean isMap = button == GuideViewModel.BUTTON.MAP;

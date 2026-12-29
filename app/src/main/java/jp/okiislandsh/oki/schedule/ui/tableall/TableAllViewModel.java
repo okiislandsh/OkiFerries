@@ -22,16 +22,18 @@ import jp.okiislandsh.oki.schedule.util.PortsBool;
 public class TableAllViewModel extends AndroidViewModel {
 
     /** ボタン */
-    public final @NonNull MutableLiveData<TIMETABLE> mTimeTable;
+    public final @NonNull MutableLiveData<T_ALL_FILTER_MODE> mTimeTable;
 
     /** 日付 */
     public final @NonNull MutableNonNullLiveData<Calendar> mDate;
+    /** デバッグ用のフィルタボタンに適用される日付 */
+    public final @NonNull MutableNonNullLiveData<Calendar> mFilterDateForDebug;
 
     /** Exフィルタ：年選択 */
     public final @NonNull MutableNonNullLiveData<int[]> mYears;
 
     /** Exフィルタ：船名選択 */
-    public final @NonNull MutableNonNullLiveData<SHIP_AND_INFO[]> mShips;
+    public final @NonNull MutableNonNullLiveData<SHIP_AND_INFO[]> mShipAndInfoArray;
 
     /** Exフィルタ：臨時フラグ */
     public final @NonNull MutableNonNullLiveData<Boolean> mRinji;
@@ -41,20 +43,21 @@ public class TableAllViewModel extends AndroidViewModel {
     public TableAllViewModel(@NonNull Application application, @NonNull SavedStateHandle state) {
         super(application);
 
-        mTimeTable = state.getLiveData("mTimeTable", TIMETABLE.DATE);
+        mTimeTable = state.getLiveData("mTimeTable", T_ALL_FILTER_MODE.DATE);
         mDate = new MutableNonNullLiveData<>(nvl(state.get("mDate"), GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan"))));
+        mFilterDateForDebug = new MutableNonNullLiveData<>(nvl(state.get("mDate"), GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan"))));
 
         mYears = new MutableNonNullLiveData<>(nvl(state.get("mYears"), new int[0]));
         if(mYears.getValue().length==0){
             mYears.setValue(new int[]{new Date().getYear()+1900});
         }
-        mShips = new MutableNonNullLiveData<>(nvl(state.get("mShips"), new SHIP_AND_INFO[0]));
+        mShipAndInfoArray = new MutableNonNullLiveData<>(nvl(state.get("mShipAndInfoArray"), new SHIP_AND_INFO[0]));
         mRinji = new MutableNonNullLiveData<>(nvl(state.get("mRinji"), Boolean.FALSE));
 
         livePortsBool = P.PORTS_BOOL.getLive(application);
     }
 
-    public void postTimeTable(TIMETABLE t){
+    public void postTimeTable(T_ALL_FILTER_MODE t){
         mTimeTable.postValue(t);
     }
 

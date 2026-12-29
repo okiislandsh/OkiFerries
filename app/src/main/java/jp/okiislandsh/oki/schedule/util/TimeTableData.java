@@ -1,6 +1,7 @@
 package jp.okiislandsh.oki.schedule.util;
 
 import static jp.okiislandsh.library.android.MyUtil.BR;
+import static jp.okiislandsh.library.core.MyUtil.isJa;
 
 import android.util.Pair;
 
@@ -11,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -26,6 +28,10 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
 
     private static final @NonNull String  KEY_ROOT = "array";
     private static final @NonNull String  KEY_SHIP = "ship";
+    /** optional 後継船</br>2026/12 add しげさ対応 */
+    private static final @NonNull String  KEY_SHIP2 = "ship2";
+    /** optional カテゴリ</br>2026/12 add しげさ対応 */
+    private static final @NonNull String  KEY_CATEGORY = "category";
     private static final @NonNull String  KEY_SPANS = "spans";
     private static final @NonNull String  KEY_DAYS = "days";
     private static final @NonNull String  KEY_RINJI = "rinji";
@@ -36,6 +42,12 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
     public static class Parts implements Comparable<Parts> {
         /** 船名 */
         public @NonNull final String ship;
+        /** 後継船名</br>2026/12 add しげさ対応 */
+        public @Nullable final String ship2;
+        /** ship2あるいはshipから推理したenumShip */
+        public final @Nullable SHIP enumShip;
+        /** カテゴリ(汽船フェリー,　汽船高速船, 内航船どうぜん, 内航船いそかぜ)</br>2026/12 add しげさ対応 */
+        public @NonNull final CATEGORY category;
         /** 時刻表の有効期間(from-to) */
         public @NonNull final List<Pair<YMDInt, YMDInt>> spans;
         /** 時刻表の有効期間(日指定) */
@@ -46,18 +58,55 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
         public @NonNull final String info;
         /** 時刻データ */
         public @NonNull final List<PortTime> portTimes;
-        public Parts(@NonNull String ship, @NonNull List<Pair<YMDInt, YMDInt>> spans, @NonNull List<YMDInt> days, @NonNull String rinji, @NonNull String info, @NonNull List<PortTime> portTimes) {
+        /** JSON生データ用 */
+        private Parts(@NonNull String ship, @Nullable String ship2, @Nullable String category, @NonNull List<Pair<YMDInt, YMDInt>> spans, @NonNull List<YMDInt> days,
+                      @NonNull String rinji, @NonNull String info, @NonNull List<PortTime> portTimes) {
             this.ship = ship;
+            this.ship2 = ship2;
+            this.enumShip = findSHIP(ship, ship2); //enumShipはいろんなとこでSHIP.ofが無駄だからここで確定し保存する
+            this.category = category==null ? CATEGORY.detect(enumShip) : CATEGORY.of(category); //カテゴリが無いとき、船名からカテゴリを推理して補完する
             this.spans = spans;
             this.days = days;
             this.rinji = rinji;
             this.info = info;
             this.portTimes = portTimes;
         }
+        public Parts(@NonNull String ship, @Nullable String ship2, @NonNull CATEGORY category, @NonNull List<Pair<YMDInt, YMDInt>> spans, @NonNull List<YMDInt> days,
+                     @NonNull String rinji, @NonNull String info, @NonNull List<PortTime> portTimes) {
+            this.ship = ship;
+            this.ship2 = ship2;
+            this.enumShip = findSHIP(ship, ship2); //enumShipはいろんなとこでSHIP.ofが無駄だからここで確定し保存する
+            this.category = category;
+            this.spans = spans;
+            this.days = days;
+            this.rinji = rinji;
+            this.info = info;
+            this.portTimes = portTimes;
+        }
+        private static @Nullable SHIP findSHIP(@NonNull String ship, @Nullable String ship2){
+            SHIP enumShip = null;
+            if(ship2!=null){
+                enumShip = SHIP.of(ship2);
+            }
+            if(enumShip==null){
+                enumShip = SHIP.of(ship);
+            }
+            return enumShip;
+        }
+        public static @NonNull Parts createDummyParts(@NonNull SHIP ship, @NonNull CATEGORY category){
+            return new Parts(ship.ship, null,
+                    category,
+                    Collections.emptyList(),
+                    Collections.emptyList(),
+                    "", "",
+                    Collections.emptyList());
+        }
         @Override
         public boolean equals(@Nullable Object obj) {
             return obj instanceof Parts &&
                     Objects.equals(this.ship, ((Parts) obj).ship) &&
+                    //Objects.equals(this.ship2, ((Parts) obj).ship2) &&
+                    //Objects.equals(this.category, ((Parts) obj).category) &&
                     Objects.equals(this.spans, ((Parts) obj).spans) &&
                     Objects.equals(this.days, ((Parts) obj).days) &&
                     Objects.equals(this.info, ((Parts) obj).info) &&
@@ -70,7 +119,7 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
         }
         @Override
         public @NonNull String toString() {
-            return ship +
+            return ship + " ship2(" + ship2 + ") category(" + category + ")" +
                     MyUtil.toStringOf(spans, BR, "null", (buf1, ymdIntYMDIntPair) -> buf1.append(ymdIntYMDIntPair.first).append("-").append(ymdIntYMDIntPair.second)) +
                     MyUtil.toStringOf(days, BR, "null", StringBuilder::append) +
                     rinji + " " +
@@ -80,13 +129,19 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
 
         @Override
         public int compareTo(@NonNull Parts that) {
+            /* 汽船フェリーの時、"おき おき おき くにが くにが"となってなんか変なので、カテゴリソートに移行
             try {
-                final int shipCompare = Objects.requireNonNull(SHIP.of(ship), "of失敗。"+ship).compareTo(Objects.requireNonNull(SHIP.of(that.ship), "of失敗。"+ship));
+                final int shipCompare = Objects.requireNonNull(enumShip, "of失敗。"+ship).compareTo(Objects.requireNonNull(that.enumShip, "of失敗。"+ship));
                 if (shipCompare != 0) return shipCompare;
             }catch (Exception e){ //ヌルぽがありうる
                 Log.w("ヌルぽ？", e);
                 final int shipCompare = ship.compareTo(that.ship);
                 if(shipCompare!=0) return shipCompare;
+            }
+            */
+            {
+                final int categoryCompare = category.compareTo(that.category);
+                if (categoryCompare != 0) return categoryCompare;
             }
             {
                 final int rinjiCompare = rinji.compareTo(that.rinji);
@@ -121,6 +176,12 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
                 min = min == null ? ymdInt : YMDInt.min(min, ymdInt);
             }
             return min;
+        }
+
+        /** 最新の船名</br>
+         * 2026/12 しげさ対応でship2を作り後継船とした。おき と くにが もそのうち変わる。さらに先はわからん。 */
+        public @NonNull String fallbackShip() {
+            return (ship2 == null || ship2.isEmpty()) ? ship : ship2;
         }
     }
 
@@ -191,7 +252,10 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
                         final @NonNull JSONArray jsonPortTime = jsonData.getJSONArray(j);
                         data.add(new PortTime(jsonPortTime.getString(0), jsonPortTime.getString(1), jsonPortTime.getString(2)));
                     }
-                    add(new Parts(jsonParts.getString(KEY_SHIP), spans, days, jsonParts.optString(KEY_RINJI), jsonParts.getString(KEY_INFO), data));
+                    add(new Parts(jsonParts.getString(KEY_SHIP),
+                            jsonParts.has(KEY_SHIP2) ? jsonParts.getString(KEY_SHIP2) : null,
+                            jsonParts.has(KEY_CATEGORY) ? jsonParts.optString(KEY_CATEGORY) : null,
+                            spans, days, jsonParts.optString(KEY_RINJI), jsonParts.getString(KEY_INFO), data));
                 }catch(Exception e2){
                     Log.e("on error resume."+BR+jsonParts.toString(), e2);
                 }
@@ -201,9 +265,18 @@ public class TimeTableData extends ArrayList<TimeTableData.Parts> {
         }
     }
 
-    public boolean noContainsShip(@NonNull String ship){
+    public boolean noContainsShip(@NonNull SHIP ship){
         for(@NonNull Parts parts: this){
-            if(ship.equals(parts.ship)){
+            if(ship.equals(parts.enumShip)){
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean noContainsCategory(@NonNull CATEGORY category){
+        for(@NonNull Parts parts: this){
+            if(category.equals(parts.category)){
                 return false;
             }
         }

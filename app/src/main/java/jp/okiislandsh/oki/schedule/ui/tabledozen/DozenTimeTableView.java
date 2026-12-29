@@ -85,7 +85,7 @@ public class DozenTimeTableView extends TableLayout {
         @Nullable HMInt oldHMInt = new HMInt(0); //次のデータで使われる点滅開始時刻
         for(int i=0; i<ttData.list.size(); i++){ //途中で前データを参照するためindexで回す
             final @NonNull MixTimeTableData.Parts parts = ttData.list.get(i);
-            final @Nullable SHIP shipEnum = SHIP.of(parts.ship);
+            final @Nullable SHIP shipEnum = parts.enumShip;
             final @Nullable PORT depPortEnum = PORT.of(parts.depPort);
             final @Nullable PORT arrPortEnum = PORT.of(parts.arrPort);
             final @Nullable HMInt begin = oldHMInt;

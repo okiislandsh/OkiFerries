@@ -11,45 +11,48 @@
 [日本語ReadMe](README.ja.md)
 
 ## Overview
-Oki Ferries is an Android app dedicated to providing ferry route information for the Oki Islands in Shimane Prefecture, Japan.
 
-It covers real-time operations and timetable filtering for:
-Oki Kisen ferries
-Rainbow Jet (super high-speed boat)
-Inter-island shuttle ships (Dōzen area)
-This app is especially designed for local residents (notably Chibu, Ama, Nishinoshima) and travelers visiting the islands.
+Oki Ferries is an Android app specializing in ferry and passenger boat information for the Oki Islands in Shimane Prefecture, Japan.
 
-**Note**: Please note that this app is not an official product of any ferry or transport company.
+The app makes it easy to check service status and timetables for:
+
+- Oki Kisen ferries
+- Rainbow Jet high-speed passenger boats
+- Dōzen inter-island ferries operated by Oki Kanko
+
+It is designed primarily for residents of Chibu, Ama, and Nishinoshima, as well as tourists visiting the islands.
+
+**Note:** This app is not an official product of any ferry or transport company.
 
 ## Key Features
 
--   Check live ferry operation status
-    Quickly confirm cancellations or changes from within the app.
+- **Real-time service status**
+  Check the day's ferry operations and service updates directly in the app.
 
--   Timetable filtering
-    Filter by route, vessel type, operating period, or vehicle transport options.
+- **Flexible timetable filtering**
+  Filter timetables by vessel type, route, date, and vehicle transport availability.
 
--   Find today's available ferries
-    Instantly view ferries you can still catch today based on current time.
+- **Find ferries you can catch now**
+  Quickly see which ferries are still available today based on the current time.
 
--   Inter-island transfer support
-    View combined transfer schedules for connections across multiple islands.
+- **Inter-island transfer support**
+  View connecting timetables that cover transfers between multiple routes in the Dōzen area.
 
--   Travel guide integration
-    Includes pronunciation of island names, port parking information, and car ferry transport instructions.
+- **Travel guide**
+  Find useful information before boarding, including island name pronunciations, port parking facilities, and vehicle transport procedures.
 
--   Always up-to-date timetables via automatic download
-    The app automatically fetches the latest timetable data when needed, ensuring accurate and current information.
+- **Automatic timetable updates**
+  The app automatically downloads the latest timetables when needed at startup, keeping the information up to date.
 
--   Offline access
-    Once downloaded, timetables are accessible without internet connectivity.
+- **Offline access**
+  Downloaded timetables remain available even without an internet connection.
 
--   Customizable display
-    Multiple font sizes and color themes for better readability.
+- **Customizable themes and font sizes**
+  Choose from multiple color themes and font sizes for better readability.
 
 ## Installation
 
-1. Download the [`Oki Ferries 2026 Unlimited. Timetable Change Oct 2026. github.apk`](Oki%20Ferries%202026%20Unlimited.%20Timetable%20Change%20Oct%202026.%20github.apk).
+1. Download the [`Oki Ferries 2027 Shigesa Unlimited. github.apk`](Oki%20Ferries%202027%20Shigesa%20Unlimited.%20github.apk).
 2.  Copy the downloaded APK file to your Android device.
 3.  Open the APK file on your Android device and perform the installation.
     -   You may need to allow the installation of apps from unknown sources in your device's settings.

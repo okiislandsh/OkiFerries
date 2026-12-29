@@ -4,8 +4,10 @@ import static jp.okiislandsh.library.android.MyUtil.BR;
 import static jp.okiislandsh.library.core.Function.with;
 import static jp.okiislandsh.library.core.MathUtil.toPrimitiveArrayNonNull;
 import static jp.okiislandsh.library.core.MyUtil.isJa;
+import static jp.okiislandsh.library.core.MyUtil.matchAny;
 import static jp.okiislandsh.library.core.MyUtil.requireNonNull;
 
+import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.Context;
@@ -13,7 +15,6 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.Handler;
 import android.util.Pair;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -70,9 +71,11 @@ import jp.okiislandsh.library.android.view.live.MultiStateImageButton;
 import jp.okiislandsh.library.core.MathUtil;
 import jp.okiislandsh.library.core.YMDInt;
 import jp.okiislandsh.library.core.choice.AtomicChoice;
+import jp.okiislandsh.oki.schedule.MainActivity;
 import jp.okiislandsh.oki.schedule.MyApp;
 import jp.okiislandsh.oki.schedule.R;
 import jp.okiislandsh.oki.schedule.databinding.FragmentTableAllBinding;
+import jp.okiislandsh.oki.schedule.util.CATEGORY;
 import jp.okiislandsh.oki.schedule.util.MY_COLORS;
 import jp.okiislandsh.oki.schedule.util.P;
 import jp.okiislandsh.oki.schedule.util.RandomDrawable;
@@ -80,7 +83,7 @@ import jp.okiislandsh.oki.schedule.util.SHIP;
 import jp.okiislandsh.oki.schedule.util.TimeTableData;
 import jp.okiislandsh.oki.schedule.util.TimeTableDownloadTaskManager;
 
-public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETABLE> {
+public class TableAllFragment extends AbsBaseFragment implements Observer<T_ALL_FILTER_MODE> {
 
     /** 非同期で構築される時刻表データ、MyAppで生成処理などタスク管理 */
     private final @NonNull LiveData<TimeTableDownloadTaskManager.TimeTableTuple> liveTimeTableTuple = MyApp.newLiveTimeTableData();
@@ -111,7 +114,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
 
     /** パラメータ */
     private static class TimeTableFindParam { //配列を子に持つのでPairsを継承しない
-        public final @Nullable String[] shipArray;
+        public final @Nullable CATEGORY[] categories;
         public final @Nullable String[] infoArray;
         public final @Nullable YMDInt date1;
         public final @Nullable YMDInt date2;
@@ -119,14 +122,14 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
         /**
          * 抽出はandで行われる
          *
-         * @param shipArray 抽出したい船名リスト ※完全一致
-         * @param infoArray 抽出したいinfo文字列 ※Like
-         * @param date1     抽出したい基準日
-         * @param date2     date1と両方指定された場合、date1～date2の範囲で抽出する
-         * @param rinji     臨時ダイヤ
+         * @param categories 抽出したいカテゴリリスト
+         * @param infoArray  抽出したいinfo文字列 ※Like
+         * @param date1      抽出したい基準日
+         * @param date2      date1と両方指定された場合、date1～date2の範囲で抽出する
+         * @param rinji      臨時ダイヤ
          */
-        public TimeTableFindParam(@Nullable String[] shipArray, @Nullable String[] infoArray, @Nullable YMDInt date1, @Nullable YMDInt date2, boolean rinji) {
-            this.shipArray = shipArray;
+        public TimeTableFindParam(@Nullable CATEGORY[] categories, @Nullable String[] infoArray, @Nullable YMDInt date1, @Nullable YMDInt date2, boolean rinji) {
+            this.categories = categories;
             this.infoArray = infoArray;
             this.date1 = date1;
             this.date2 = date2;
@@ -135,7 +138,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
         @Override
         public boolean equals(@Nullable Object obj) {
             return obj instanceof TimeTableFindParam &&
-                    Arrays.equals(shipArray, ((TimeTableFindParam) obj).shipArray) &&
+                    Arrays.equals(categories, ((TimeTableFindParam) obj).categories) &&
                     Arrays.equals(infoArray, ((TimeTableFindParam) obj).infoArray) &&
                     Objects.equals(date1, ((TimeTableFindParam) obj).date1) &&
                     Objects.equals(date2, ((TimeTableFindParam) obj).date2) &&
@@ -181,7 +184,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
     }
 
     private static @NonNull TimeTableData find(@Nullable TimeTableData ttAll, @NonNull TimeTableFindParam param) throws Exception {
-        return find(ttAll, param.shipArray, param.infoArray, param.date1, param.date2, param.rinji);
+        return find(ttAll, param.categories, param.infoArray, param.date1, param.date2, param.rinji);
     }
 
     private static @NonNull TimeTableData find(@Nullable TimeTableData ttAll, @NonNull TimeTableFindShipAndYearParam param) throws Exception {
@@ -190,13 +193,23 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
 
     /**
      * 抽出はandで行われる
-     * @param shipArray 抽出したい船名リスト ※完全一致
-     * @param infoArray 抽出したいinfo文字列 ※Like
+     * @param categories 抽出したいカテゴリリスト
+     * @param infoArray  抽出したいinfo文字列 ※Like
      * @param date1 抽出したい基準日
      * @param date2 date1と両方指定された場合、date1～date2の範囲で抽出する
      * @param rinji 臨時タイヤ検索
      */
-    private static @NonNull TimeTableData find(@Nullable TimeTableData ttAll, @Nullable String[] shipArray, @Nullable String[] infoArray, @Nullable YMDInt date1, @Nullable YMDInt date2, boolean rinji) throws Exception{
+    private static @NonNull TimeTableData find(@Nullable TimeTableData ttAll, @Nullable CATEGORY[] categories, @Nullable String[] infoArray, @Nullable YMDInt date1, @Nullable YMDInt date2, boolean rinji) throws Exception{
+
+        { //デバッグログ
+            final @NonNull StringBuilder buf = new StringBuilder();
+            if(categories!=null) buf.append(buf.length()!=0 ? ", " : "").append("CATEGORY[").append(categories.length).append("]={").append(MyUtil.toStringOf(categories, (s,c)->s.append("\"").append(c).append("\""))).append("}");
+            if(infoArray!=null) buf.append(buf.length()!=0 ? ", " : "").append("infoArray[").append(infoArray.length).append("]={").append(MyUtil.toStringOf(infoArray, (s,i)->s.append("\"").append(i).append("\""))).append("}");
+            if(date1!=null) buf.append(buf.length()!=0 ? ", " : "").append("date1=").append(date1);
+            if(date2!=null) buf.append(buf.length()!=0 ? ", " : "").append("date2=").append(date2);
+            if(rinji) buf.append(buf.length()!=0 ? ", " : "").append("rinji=true");
+            Log.d(buf.insert(0, "TimeTable#find(for CATEGORY) "));
+        }
 
         final @NonNull TimeTableData ret = new TimeTableData();
 
@@ -210,12 +223,13 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
             return ret;
         }
 
+        //船名で抽出してはいけない
         for(TimeTableData.Parts parts:ttAll){
-            //船名抽出
-            if(shipArray!=null && 0<shipArray.length){
+            //カテゴリ抽出
+            if(categories!=null && 0<categories.length){
                 boolean match = false;
-                for(@NonNull String ship:shipArray){
-                    if(ship.equals(parts.ship)){
+                for(@NonNull CATEGORY category:categories){
+                    if(category.equals(parts.category)){
                         match = true;
                         break;
                     }
@@ -281,17 +295,17 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
             Log.d("抽出該当："+parts.ship);
             ret.add(parts);
         }
-        //要求された船名が存在しない場合ダミーデータを生成する
-        if(shipArray!=null && 0<shipArray.length){
-            for(@NonNull String ship: shipArray){
-                if(ret.noContainsShip(ship)) {
-                    ret.add(new TimeTableData.Parts(ship,
-                            Collections.emptyList(),
-                            Collections.emptyList(),
-                            "",
-                            "",
-                            Collections.emptyList())
-                    );
+        //要求されたカテゴリの船が存在しない場合、emptyデータを生成する
+        if(categories!=null && 0<categories.length){
+            //結果のカテゴリセットと条件のカテゴリセット、比較して結果に不足しているカテゴリの船を追加する
+            final @NonNull Set<CATEGORY> categorySet = new HashSet<>(Arrays.asList(categories));
+            for(@NonNull TimeTableData.Parts parts: ret){
+                categorySet.remove(parts.category);
+            }
+            //不足カテゴリがあれば船を追加
+            for(@NonNull CATEGORY category: categorySet){
+                for(@NonNull SHIP ship: category.toShips()) {
+                    ret.add(TimeTableData.Parts.createDummyParts(ship, category));
                 }
             }
         }
@@ -305,6 +319,14 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
      * @param rinji 臨時タイヤ検索
      */
     private static @NonNull TimeTableData find(@Nullable TimeTableData ttAll, @Nullable SHIP_AND_INFO[] shipAndInfoArray, @Nullable int[] yearArray, boolean rinji) throws Exception {
+
+        { //デバッグログ
+            final @NonNull StringBuilder buf = new StringBuilder();
+            if(shipAndInfoArray!=null) buf.append(buf.length()!=0 ? ", " : "").append("SHIP_AND_INFO[").append(shipAndInfoArray.length).append("]={").append(MyUtil.toStringOf(shipAndInfoArray, (s,o)->s.append("\"").append(o).append("\""))).append("}");
+            if(yearArray!=null) buf.append(buf.length()!=0 ? ", " : "").append("year[").append(yearArray.length).append("]={").append(Arrays.toString(yearArray)).append("}");
+            if(rinji) buf.append(buf.length()!=0 ? ", " : "").append("rinji=true");
+            Log.d(buf.insert(0, "TimeTable#find(for SHIP_AND_INFO) "));
+        }
 
         final @NonNull TimeTableData ret = new TimeTableData();
 
@@ -322,25 +344,28 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
             return ret;
         }
 
-        final @NonNull Set<String> shipNameSet = new HashSet<>();
+        final @NonNull Set<SHIP> shipNameSet = new HashSet<>();
         //船名・ダイヤ(通常とか冬とか)ごとに各年抽出される
         //船情報ループ
         //  船名ループ
         //    infoループ
         for(@NonNull SHIP_AND_INFO s: shipAndInfoArray){
-            final @NonNull String[] ships = s.getShips();
-            //あとでダミーデータ作る用
-            shipNameSet.addAll(Arrays.asList(ships));
+            final @NonNull CATEGORY[] categories = s.getCategories();
+            //あとでダミーデータ作る用の船名
+            for(@NonNull CATEGORY c: categories) {
+                shipNameSet.addAll(Arrays.asList(c.toShips()));
+            }
             //infoKey抽出のための文字列を事前に作る
             final @NonNull String[] infoKeyArray = new String[yearArray.length];
             for (int i = 0; i < yearArray.length; i++) {
                 infoKeyArray[i] = yearArray[i] + s.infoKey;
             }
-            for(@NonNull String ship: ships) {
+            //船名で抽出してはいけない
+            for(@NonNull CATEGORY c: categories) {
                 //抽出開始
                 for (TimeTableData.Parts parts : ttAll) {
-                    //船名抽出
-                    if (!ship.equals(parts.ship)) {
+                    //カテゴリ抽出
+                    if (!c.equals(parts.category)) {
                         continue;
                     }
                     if(rinji == parts.rinji.isEmpty()){ //!=除外条件：通常ダイヤなら臨時empty、臨時ダイヤなら臨時found
@@ -364,15 +389,9 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
         }
         //要求された船名が存在しない場合ダミーデータを生成する
         if(!shipNameSet.isEmpty()){
-            for(@NonNull String ship: shipNameSet){
+            for(@NonNull SHIP ship: shipNameSet){
                 if(ret.noContainsShip(ship)) {
-                    ret.add(new TimeTableData.Parts(ship,
-                            Collections.emptyList(),
-                            Collections.emptyList(),
-                            "",
-                            "",
-                            Collections.emptyList())
-                    );
+                    ret.add(TimeTableData.Parts.createDummyParts(ship, CATEGORY.detect(ship)));
                 }
             }
         }
@@ -445,15 +464,13 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
         bind = FragmentTableAllBinding.inflate(inflater, container, false);
 
         //ボタンクリックイベント
-        bind.btnHonshuOki.setOnClickListener(v -> vm.postTimeTable(TIMETABLE.HONSHU_OKI));
-        bind.btnBon.setOnClickListener(v->vm.postTimeTable(TIMETABLE.BON));
-        bind.btnWinter.setOnClickListener(v->vm.postTimeTable(TIMETABLE.WINTER));
-        bind.btnRainbow.setOnClickListener(v->vm.postTimeTable(TIMETABLE.RAINBOW));
-        bind.btnDozen.setOnClickListener(v->vm.postTimeTable(TIMETABLE.DOZEN));
-        bind.btnIsokaze.setOnClickListener(v->vm.postTimeTable(TIMETABLE.ISOKAZE));
+        bind.btnKisenF.setOnClickListener(v -> vm.postTimeTable(T_ALL_FILTER_MODE.KISEN_FERRY));
+        bind.btnRainbow.setOnClickListener(v->vm.postTimeTable(T_ALL_FILTER_MODE.KISEN_FAST));
+        bind.btnDozen.setOnClickListener(v->vm.postTimeTable(T_ALL_FILTER_MODE.NAIKOU_DOZEN));
+        bind.btnIsokaze.setOnClickListener(v->vm.postTimeTable(T_ALL_FILTER_MODE.NAIKOU_ISOKAZE));
         bind.btnDate.setOnClickListener(v->{
             vm.mDate.setValue(GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan")));
-            vm.postTimeTable(TIMETABLE.DATE);
+            vm.postTimeTable(T_ALL_FILTER_MODE.DATE);
         });
         if(bind.btnCalendar!=null) bind.btnCalendar.setOnClickListener(v -> showCalendarDialog()); //横向きレイアウトでのみ表示されるボタン
         if(bind.btnEx!=null) bind.btnEx.setOnClickListener(v -> showExDialog()); //横向きレイアウトでのみ表示されるボタン
@@ -492,6 +509,13 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                     item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
                     item.setIcon(R.drawable.icon_rainbow_calendar);
                 });
+                //デバッグ用フィルタ日付変更
+                if(P.DEBUG_MODE.get(requireContext())) {
+                    with(menu.add(1, R.string.option_menu_change_filter_date_for_debug, 1, R.string.option_menu_change_filter_date_for_debug), item -> {
+                        item.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+                        item.setIcon(R.drawable.icon_rainbow_fishing);
+                    });
+                }
                 //Exフィルタ
                 with(menu.add(1, R.string.option_menu_ex_filter, 1, R.string.option_menu_ex_filter), item->{
                     item.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
@@ -518,6 +542,9 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 if (itemId == R.string.option_menu_change_date) { //日付変更
                     showCalendarDialog();
                     return true;
+                }else if (itemId == R.string.option_menu_change_filter_date_for_debug) { //デバッグ用フィルタ日付変更
+                    showCalendarDialog_FilterDateForDebug();
+                    return true;
                 }else if (itemId == R.string.option_menu_ex_filter) { //Exフィルタ
                     showExDialog();
                     return true;
@@ -526,14 +553,16 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                     return true;
                 }else if (itemId == R.string.option_menu_font_plus) { //フォントサイズ +
                     if(P.setTimeTableFontSizePlus(requireContext())){
-                        requireNonNull(liveDataTask.getValue(), v->onChanged(v)); //リポスト
+                        final @Nullable TimeTableFindResult result = liveDataTask.getValue();
+                        requireNonNull(result, v->onChanged(v)); //リポスト
                     }else{
                         showToastS(isJa("これ以上大きくできない", "Can't be bigger."));
                     }
                     return true;
                 }else if (itemId == R.string.option_menu_font_minus) { //フォントサイズ -
                     if(P.setTimeTableFontSizeMinus(requireContext())){
-                        requireNonNull(liveDataTask.getValue(), v->onChanged(v)); //リポスト
+                        final @Nullable TimeTableFindResult result = liveDataTask.getValue();
+                        requireNonNull(result, v->onChanged(v)); //リポスト
                     }else{
                         showToastS(isJa("これ以上小さくできない", "Can't be smaller."));
                     }
@@ -556,7 +585,29 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                         final @NonNull Calendar newCal = GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan"));
                         newCal.set(year, month, dayOfMonth);
                         vm.mDate.postValue(newCal);
-                        vm.postTimeTable(TIMETABLE.DATE); //抽出
+                        vm.postTimeTable(T_ALL_FILTER_MODE.DATE); //抽出
+                    } catch (Exception e) {
+                        LogDB.getStringInstance().w("Calendar Dialog 通知エラー。 date="+year+" / "+month+" / "+dayOfMonth, e);
+                    }
+                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+        ).show();
+
+    }
+
+    /** デバッグ用のフィルタボタンに適用される日付を変更するためのダイアログ ※通常フィルタボタンはシステム日付が使われる */
+    private void showCalendarDialog_FilterDateForDebug(){
+        //カレンダーダイアログ起動
+        final @NonNull Calendar cal = vm.mFilterDateForDebug.getValue();
+        new DatePickerDialog(requireActivity(),
+                (view, year, month, dayOfMonth) -> {
+                    try {
+                        final @NonNull Calendar newCal = GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan"));
+                        newCal.set(year, month, dayOfMonth);
+                        vm.mFilterDateForDebug.postValue(newCal);
+                        final @Nullable T_ALL_FILTER_MODE currentFilter = vm.mTimeTable.getValue();
+                        if(T_ALL_FILTER_MODE.KISEN_FERRY.equals(currentFilter)) {
+                            vm.postTimeTable(T_ALL_FILTER_MODE.DATE); //抽出
+                        }
                     } catch (Exception e) {
                         LogDB.getStringInstance().w("Calendar Dialog 通知エラー。 date="+year+" / "+month+" / "+dayOfMonth, e);
                     }
@@ -592,7 +643,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
         Arrays.sort(years);
         final @NonNull SHIP_AND_INFO[] ships = SHIP_AND_INFO.values();
         final @Nullable int[] selectedYears = vm.mYears.getValue();
-        final @Nullable SHIP_AND_INFO[] selectedShips = vm.mShips.getValue();
+        final @Nullable SHIP_AND_INFO[] selectedShips = vm.mShipAndInfoArray.getValue();
 
         final @NonNull Set<Integer> newSelectedYears = new HashSet<>();
         final @NonNull MutableLiveData<Void> liveSelectedYearsNotify = new MutableLiveData<>(null);
@@ -814,17 +865,17 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 showToastS(isJa("１つ以上の年を選択してください。", "Please select a year."));
                 return;
             }
-            final @NonNull SHIP_AND_INFO[] resultShips = newSelectedShips.toArray(new SHIP_AND_INFO[0]);
-            if(resultShips.length == 0){
+            final @NonNull SHIP_AND_INFO[] resultShipAndInfoArray = newSelectedShips.toArray(new SHIP_AND_INFO[0]);
+            if(resultShipAndInfoArray.length == 0){
                 showToastS(isJa("１つ以上の船情報を選択してください。", "Please select a ship info."));
                 return;
             }
             //値を保存する。次回ダイアログの初期値に設定される。
             vm.mYears.postValue(resultYears);
-            vm.mShips.postValue(resultShips);
+            vm.mShipAndInfoArray.postValue(resultShipAndInfoArray);
             vm.mRinji.postValue(selectedRinji.get());
             //抽出
-            vm.postTimeTable(TIMETABLE.EX_FILTER);
+            vm.postTimeTable(T_ALL_FILTER_MODE.EX_FILTER);
             //終了
             dialogRef.get().dismiss();
         };
@@ -937,7 +988,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                             YMDInt selectedDate = valueArray[which];
                             // 選択された日付を ViewModel の LiveData に postValue
                             vm.mDate.postValue(selectedDate.getCalendar());
-                            vm.postTimeTable(TIMETABLE.DATE); //抽出
+                            vm.postTimeTable(T_ALL_FILTER_MODE.DATE); //抽出
                             debugToastS(selectedDate.toString());
                         } catch (Exception e) {
                             LogDB.getStringInstance().w("Date Selection Dialog 通知エラー。 which="+which, e);
@@ -952,61 +1003,58 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
 
     /** 検索設定オブザーバ */
     @Override
-    public void onChanged(TIMETABLE timetable) {
+    public void onChanged(T_ALL_FILTER_MODE mode) {
 
         //クリア
-        if(timetable!=TIMETABLE.DATE && timetable!=TIMETABLE.EX_FILTER) { //日付とExフィルタ以外なら
+        if(mode != T_ALL_FILTER_MODE.DATE && mode != T_ALL_FILTER_MODE.EX_FILTER) { //日付とExフィルタ以外なら
             bind.btnDate.setText(R.string.button_date_today); //ラベルを戻しとく
         }
         //ボタンリスト、一括設定のためリスト化
         final @NonNull List<Button> buttons = new ArrayList<>();
-        buttons.add(bind.btnHonshuOki);
-        buttons.add(bind.btnBon);
-        buttons.add(bind.btnWinter);
+        buttons.add(bind.btnKisenF);
         buttons.add(bind.btnDate);
         buttons.add(bind.btnRainbow);
         buttons.add(bind.btnDozen);
         buttons.add(bind.btnIsokaze);
         final @Nullable Button activeButton;
         //ボタンの色
-        final int colorActiveBack = getResources().getColor(R.color.timeTableButtonActiveBack);
-        final int colorActiveText = getResources().getColor(R.color.timeTableButtonActiveText);
-        final int colorNormalBack = getResources().getColor(R.color.timeTableButtonBack);
-        final int colorNormalText = getResources().getColor(R.color.timeTableButtonText);
+        final int colorActiveBack = getColor(R.color.timeTableButtonActiveBack);
+        final int colorActiveText = getColor(R.color.timeTableButtonActiveText);
+        final int colorNormalBack = getColor(R.color.timeTableButtonBack);
+        final int colorNormalText = getColor(R.color.timeTableButtonText);
 
         //機能に応じて抽出する
         final @NonNull Calendar now = GregorianCalendar.getInstance(TimeZone.getTimeZone("Japan"));
-        final @NonNull YMDInt ymdInt = new YMDInt(now);
+        final @NonNull YMDInt filterYMDInt = new YMDInt(P.DEBUG_MODE.get(requireContext()) ? vm.mFilterDateForDebug.getValue() : now);
+        if (P.DEBUG_MODE.get(requireContext())) {
+            //デバッグ日時を表示する
+            final boolean isUseDebugDate = matchAny(vm.mTimeTable.getValue(), T_ALL_FILTER_MODE.KISEN_FERRY, T_ALL_FILTER_MODE.KISEN_FAST, T_ALL_FILTER_MODE.NAIKOU_DOZEN, T_ALL_FILTER_MODE.NAIKOU_ISOKAZE);
+            final @NonNull CharSequence text = isUseDebugDate ?
+                    "汽船F  " + new YMDInt(vm.mFilterDateForDebug.getValue()) :
+                    newSizeSpan("でばっぐもーど ゆーこー", .6f);
+            final @NonNull Activity activity = requireActivity();
+            if (activity instanceof MainActivity) {
+                ((MainActivity) activity).pleaseSetToolbarTitle(text);
+            }else{
+                showToastS(text);
+            }
+        }
 
         //パラメータ決定、アクティブボタン決定
         final @Nullable AtomicChoice.NonNull<TimeTableFindParam, TimeTableFindShipAndYearParam> param;
-        switch (timetable){
-            case HONSHU_OKI:
+        switch (mode){
+            case KISEN_FERRY:
                 param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.SHIRASHIMA.ship, SHIP.OKI.ship, SHIP.KUNIGA.ship},
-                        new String[]{"通常"}, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(),
+                        new CATEGORY[]{CATEGORY.KISEN_FERRY},
+                        null, filterYMDInt.get0101OfYear(), filterYMDInt.get1231OfYear(),
                         false));
-                activeButton = bind.btnHonshuOki;
-                break;
-            case BON:
-                param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.SHIRASHIMA.ship, SHIP.OKI.ship, SHIP.KUNIGA.ship},
-                        new String[]{"盆"}, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(),
-                        false));
-                activeButton = bind.btnBon;
-                break;
-            case WINTER:
-                param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.SHIRASHIMA.ship, SHIP.OKI.ship, SHIP.KUNIGA.ship},
-                        new String[]{"厳冬", "初冬入渠"}, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(), // 2024/10/4に臨時で初冬入渠ダイヤが追加された
-                        false));
-                activeButton = bind.btnWinter;
+                activeButton = bind.btnKisenF;
                 break;
             case DATE:
                 final @NonNull Calendar cal = vm.mDate.getValue();
                 final @NonNull YMDInt findYMDDate = new YMDInt(cal);
                 param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.SHIRASHIMA.ship, SHIP.OKI.ship, SHIP.KUNIGA.ship, SHIP.RAINBOW.ship, SHIP.DOZEN.ship, SHIP.ISOKAZE.ship},
+                        null,
                         null, findYMDDate, null, //任意日の抽出
                         false));
                 //ラベル表示
@@ -1025,30 +1073,30 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 }
                 activeButton = bind.btnDate;
                 break;
-            case RAINBOW:
+            case KISEN_FAST:
                 param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.RAINBOW.ship},
-                        null, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(),
+                        new CATEGORY[]{CATEGORY.KISEN_FAST},
+                        null, filterYMDInt.get0101OfYear(), filterYMDInt.get1231OfYear(),
                         false));
                 activeButton = bind.btnRainbow;
                 break;
-            case DOZEN:
+            case NAIKOU_DOZEN:
                 param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.DOZEN.ship},
-                        null, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(),
+                        new CATEGORY[]{CATEGORY.NAIKOU_DOZEN},
+                        null, filterYMDInt.get0101OfYear(), filterYMDInt.get1231OfYear(),
                         false));
                 activeButton = bind.btnDozen;
                 break;
-            case ISOKAZE:
+            case NAIKOU_ISOKAZE:
                 param = AtomicChoice.NonNull.newA(new TimeTableFindParam( //非同期検索処理
-                        new String[]{SHIP.ISOKAZE.ship},
-                        null, ymdInt.get0101OfYear(), ymdInt.get1231OfYear(),
+                        new CATEGORY[]{CATEGORY.NAIKOU_ISOKAZE},
+                        null, filterYMDInt.get0101OfYear(), filterYMDInt.get1231OfYear(),
                         false));
                 activeButton = bind.btnIsokaze;
                 break;
             case EX_FILTER:
                 final @NonNull int[] years = vm.mYears.getValue();
-                final @NonNull SHIP_AND_INFO[] shipAndInfoArray = vm.mShips.getValue();
+                final @NonNull SHIP_AND_INFO[] shipAndInfoArray = vm.mShipAndInfoArray.getValue();
                 final boolean rinji = vm.mRinji.getValue();
                 param = AtomicChoice.NonNull.newB(new TimeTableFindShipAndYearParam(shipAndInfoArray, years, rinji));
                 //Exフィルタ適用中ラベル
@@ -1056,7 +1104,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 activeButton = bind.btnDate;
                 break;
             default:
-                onChanged(new TimeTableFindResult(null, "Unknown "+timetable));
+                onChanged(new TimeTableFindResult(null, "Unknown "+ mode));
                 param = null;
                 activeButton = null;
                 break; //ここへは来ない
@@ -1096,7 +1144,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
             for (TimeTableData.Parts parts : data) {
                 final @NonNull TimeTableView ttView = new TimeTableView(requireContext(), parts); //時刻表View
                 //EXフィルタ時に抽出年を画面に強調表示する
-                if (vm.mTimeTable.getValue() == TIMETABLE.EX_FILTER) {
+                if (vm.mTimeTable.getValue() == T_ALL_FILTER_MODE.EX_FILTER) {
                     final @NonNull String currentHeaderShipText = ttView.bind.headerShip.getText().toString();
                     if (!parts.info.isEmpty()) { //No TimeTable Foundの時はinfoが存在しない
                         //noinspection SetTextI18n
@@ -1111,7 +1159,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 timetableWidth += width;
                 ttView.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
                 ttView.setListener((ttParts) -> { //ヘッダークリック
-                    final @Nullable SHIP ship = SHIP.of(ttParts.ship);
+                    final @Nullable SHIP ship = ttParts.enumShip;
                     final @NonNull String toastText = (ship == null ?
                             ttParts.ship + BR :
                             isJa(ship.ship, ship.shipEn) + BR + ship.ferryAttributeBool.toDisplayString() + BR + BR
@@ -1143,9 +1191,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
                 if (scrollWidth < timetableWidth) {
                     final int scrollXDP = (int) SizeUtil.px2dp((timetableWidth - scrollWidth) / 2f, requireContext());
                     //子のonMeasure前なのでScrollViewが認識しているスクロール幅が古い、そのため時間差で
-                    new Handler().post(() -> {
-                        bind.ttScrollView.smoothScrollTo(scrollXDP, 0); //スクロールする
-                    });
+                    bind.ttScrollView.post(() -> bind.ttScrollView.smoothScrollTo(scrollXDP, 0)); //非同期スクロールする
                     bind.ttScrollView.setPadding(0, 0, 0, 0); //パディングをクリア
                 } else {
                     bind.ttScrollView.setPadding((scrollWidth - timetableWidth) / 2, 0, 0, 0); //センターにくるようパディング変更
@@ -1160,9 +1206,7 @@ public class TableAllFragment extends AbsBaseFragment implements Observer<TIMETA
             textView.setBackgroundColor(colors.color_back);
             bind.ttContainer.addView(textView);
             bind.ttScrollView.setPadding(0, 0, 0, 0); //パディングをクリア
-            new Handler().post(() -> {
-                bind.ttScrollView.smoothScrollTo(0, 0); //スクロールする
-            });
+            bind.ttScrollView.post(() -> bind.ttScrollView.smoothScrollTo(0, 0)); //非同期スクロールする
         });
 
     }
